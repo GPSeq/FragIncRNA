@@ -1,4 +1,5 @@
 build/
+build-coverage/
 build-production*/
 rerun_test/
 results/per_bin_production_validation/*.ibf
