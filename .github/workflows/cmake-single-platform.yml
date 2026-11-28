@@ -41,3 +41,38 @@ jobs:
         with:
           name: cmake-resource-reports
           path: ci-metrics/*.json
+
+  unit-test-coverage:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install gcovr
+        run: pipx install gcovr
+
+      - name: Configure CMake
+        run: |
+          cmake -S "${{ github.workspace }}" \
+                -B "${{ github.workspace }}/build-coverage" \
+                -DCMAKE_BUILD_TYPE=Debug \
+                -DBUILD_TESTING=ON \
+                -DLNCRNA_MERS_ENABLE_HIBF=OFF \
+                -DLNCRNA_MERS_ENABLE_COVERAGE=ON
+
+      - name: Build unit tests
+        run: cmake --build "${{ github.workspace }}/build-coverage" --target lncrna_mers_unit_tests -j
+
+      - name: Run unit tests and enforce line coverage
+        run: cmake --build "${{ github.workspace }}/build-coverage" --target coverage
+
+      - name: Save coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-coverage
+          path: |
+            build-coverage/coverage.txt
+            build-coverage/coverage/
