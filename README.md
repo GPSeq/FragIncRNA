@@ -178,6 +178,8 @@ This creates two executables:
 | `LNCRNA_MERS_ENABLE_OPENMP` | `ON` | Multi-threading for `lncrna_mers_v2` |
 | `LNCRNA_MERS_ENABLE_HIBF` | `ON` | Optional hierarchical IBF for the legacy tool only; requires GCC ≥ 12. Set to `OFF` if not needed |
 | `HIBF_LOCAL_SOURCE_DIR` | empty | Use a local HIBF checkout instead of downloading it |
+| `LNCRNA_MERS_ENABLE_COVERAGE` | `OFF` | Instrument the library and unit tests for gcov and add the `coverage` target (GCC only) |
+| `LNCRNA_MERS_COVERAGE_MIN` | `95` | Minimum line coverage (percent) enforced by the `coverage` target |
 
 ### 3.4 Troubleshooting the build
 
@@ -199,6 +201,56 @@ ctest --test-dir build --output-on-failure
 ```
 
 All tests use small synthetic data and finish within a few minutes.
+
+#### Unit tests
+
+The C++ unit tests use GoogleTest (fetched automatically) and are registered with the
+CTest label `unit`. To run only the unit tests:
+
+```bash
+ctest --test-dir build -L unit --output-on-failure
+# or directly, with optional filtering:
+./build/tests/unit/lncrna_mers_unit_tests --gtest_filter='ConfigLoader*'
+```
+
+#### Unit test coverage
+
+Coverage requires GCC and [gcovr](https://gcovr.com). It covers `lncrna_mers_lib`
+(`config`, `logger`, `fragmenter`, `reference_index`, `query_processor`) and the
+self-contained headers `kmer_windows.hpp`, `bloom_sizing.hpp`, `sha256.hpp` and
+`trusted_archive.hpp` (Linux only). The `coverage` target fails below 95% line coverage
+(`-DLNCRNA_MERS_COVERAGE_MIN=<percent>` changes the threshold).
+
+```bash
+cmake -S . -B build-coverage -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON \
+      -DLNCRNA_MERS_ENABLE_HIBF=OFF -DLNCRNA_MERS_ENABLE_COVERAGE=ON
+cmake --build build-coverage --target lncrna_mers_unit_tests -j
+cmake --build build-coverage --target coverage
+# summary: build-coverage/coverage.txt, HTML: build-coverage/coverage/index.html
+```
+
+Current results (GCC 16, Debug):
+
+| Configuration | Unit tests | Lines | Functions | Branches |
+|---|---|---|---|---|
+| `LNCRNA_MERS_ENABLE_HIBF=OFF` (CI) | 174 passed | 98.4% (748/760) | 100% (78/78) | 96.5% (1130/1171) |
+| `LNCRNA_MERS_ENABLE_HIBF=ON` | 176 passed | 98.5% (798/810) | 100% | 96.9% (1192/1230) |
+
+| File | Line coverage (HIBF off) |
+|---|---|
+| `src/bloom_sizing.hpp` | 100% |
+| `src/config.cpp` | 100% |
+| `src/fragmenter.cpp` | 98% |
+| `src/kmer_windows.hpp` | 100% |
+| `src/logger.cpp` | 100% |
+| `src/query_processor.cpp` | 97% |
+| `src/reference_index.cpp` | 96% |
+| `src/reference_index.hpp` | 100% |
+| `src/sha256.hpp` | 100% |
+
+The remaining uncovered lines are internal-error checks that callers cannot reach,
+the "no HIBF support" throws that the `ReferenceIndex` constructor already pre-empts,
+and closing braces gcov attributes to exception cleanup.
 
 ### 3.6 API documentation (Doxygen)
 
