@@ -10,6 +10,12 @@
 [![Docs: Doxygen](https://github.com/GPSeq/FragIncRNA/actions/workflows/docs.yml/badge.svg?branch=main)](https://gpseq.github.io/FragIncRNA/)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
+<div align="center">
+  <p>
+    <img src="https://visitor-badge.laobi.icu/badge?page_id=GPSeq.FragIncRNA&amp;style=for-the-badge&amp;color=00d4ff" alt="Views">
+  </p>
+</div>
+
 FragIncRNA measures how much of a long non-coding RNA (lncRNA) transcript is
 recovered, k-mer by k-mer, in a reference genome assembly. Reference genomes
 are split into fixed-size fragments (bins), indexed with an Interleaved Bloom
